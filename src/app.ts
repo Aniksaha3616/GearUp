@@ -4,6 +4,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 
 import authRoutes from "./modules/auth/auth.routes.js";
+import roleRoutes from "./modules/auth/role.routes.js";
 import notFoundHandler from "./middlewares/notFound.js";
 import errorHandler from "./middlewares/errorHandler.js";
 
@@ -29,8 +30,10 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/access", roleRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
 
 export default app;
+
