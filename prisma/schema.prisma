@@ -1,0 +1,237 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  CUSTOMER
+  PROVIDER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum GearStatus {
+  AVAILABLE
+  UNAVAILABLE
+  MAINTENANCE
+  REMOVED
+}
+
+enum GearCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  FAIR
+}
+
+enum RentalStatus {
+  PLACED
+  CONFIRMED
+  PAID
+  PICKED_UP
+  RETURNED
+  CANCELLED
+}
+
+enum PaymentProvider {
+  SSLCOMMERZ
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+// USERS
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  name         String     @db.VarChar(100)
+  email        String     @unique @db.VarChar(255)
+  passwordHash String
+  phone        String?    @db.VarChar(20)
+  address      String?
+  role         UserRole   @default(CUSTOMER)
+  status       UserStatus @default(ACTIVE)
+
+  gearItems    GearItem[]
+  rentalOrders RentalOrder[]
+  reviews      Review[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role, status])
+  @@index([createdAt])
+}
+
+// CATEGORIES
+
+model Category {
+  id          String  @id @default(uuid()) @db.Uuid
+  name        String  @unique @db.VarChar(100)
+  slug        String  @unique @db.VarChar(120)
+  description String?
+  imageUrl    String?
+  isActive    Boolean @default(true)
+
+  gearItems GearItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+// GEAR ITEMS
+
+model GearItem {
+  id          String        @id @default(uuid()) @db.Uuid
+  name        String        @db.VarChar(150)
+  slug        String        @unique @db.VarChar(180)
+  description String
+  brand       String?       @db.VarChar(100)
+  condition   GearCondition @default(GOOD)
+
+  pricePerDay Decimal @db.Decimal(10, 2)
+  stock       Int     @default(1)
+  location    String?
+
+  status GearStatus @default(AVAILABLE)
+
+  providerId String @db.Uuid
+  categoryId String @db.Uuid
+
+  provider User     @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  rentalItems RentalOrderItem[]
+  reviews     Review[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([providerId])
+  @@index([categoryId])
+  @@index([status, stock])
+  @@index([pricePerDay])
+  @@index([brand])
+}
+
+// RENTAL ORDERS
+
+model RentalOrder {
+  id String @id @default(uuid()) @db.Uuid
+
+  customerId String @db.Uuid
+
+  startDate DateTime
+  endDate   DateTime
+
+  totalDays  Int
+  totalPrice Decimal @db.Decimal(12, 2)
+
+  status RentalStatus @default(PLACED)
+
+  customer User @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  items    RentalOrderItem[]
+  payments Payment[]
+  reviews  Review[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId, createdAt])
+  @@index([status])
+  @@index([startDate, endDate])
+}
+
+// RENTAL ORDER ITEMS
+
+model RentalOrderItem {
+  id String @id @default(uuid()) @db.Uuid
+
+  rentalOrderId String @db.Uuid
+  gearItemId    String @db.Uuid
+
+  quantity       Int
+  pricePerDay    Decimal @db.Decimal(10, 2)
+  totalItemPrice Decimal @db.Decimal(12, 2)
+
+  rentalOrder RentalOrder @relation(fields: [rentalOrderId], references: [id], onDelete: Cascade)
+  gearItem    GearItem    @relation(fields: [gearItemId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+
+  @@index([rentalOrderId])
+  @@index([gearItemId])
+}
+
+// PAYMENTS
+
+model Payment {
+  id String @id @default(uuid()) @db.Uuid
+
+  rentalOrderId String @db.Uuid
+
+  transactionId String          @unique @db.VarChar(100)
+  provider      PaymentProvider @default(SSLCOMMERZ)
+  status        PaymentStatus   @default(PENDING)
+
+  amount   Decimal @db.Decimal(12, 2)
+  currency String  @default("BDT") @db.VarChar(3)
+
+  gatewayTransactionId String? @unique @db.VarChar(150)
+  validationId         String? @db.VarChar(150)
+
+  paymentMethod   String?
+  gatewayResponse Json?
+
+  paidAt   DateTime?
+  failedAt DateTime?
+
+  rentalOrder RentalOrder @relation(fields: [rentalOrderId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([rentalOrderId])
+  @@index([status, createdAt])
+  @@index([provider])
+}
+
+// REVIEWS
+
+model Review {
+  id String @id @default(uuid()) @db.Uuid
+
+  customerId    String @db.Uuid
+  gearItemId    String @db.Uuid
+  rentalOrderId String @db.Uuid
+
+  rating  Int
+  comment String?
+
+  customer    User        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  gearItem    GearItem    @relation(fields: [gearItemId], references: [id], onDelete: Restrict)
+  rentalOrder RentalOrder @relation(fields: [rentalOrderId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([customerId, gearItemId, rentalOrderId])
+  @@index([gearItemId, rating])
+  @@index([customerId])
+}
