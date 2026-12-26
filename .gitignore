@@ -10,3 +10,28 @@ coverage/
 .DS_Store
 
 /src/generated/prisma
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Logs and test output
+*.log
+coverage/
+.DS_Store
+
+# Generated Prisma client
+/src/generated/prisma/
+
+# Local backups
+backup_step*/
+
+# Local development tool configuration
+.agents/
+.claude/
+.windsurf/
