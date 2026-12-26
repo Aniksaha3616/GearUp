@@ -1,0 +1,63 @@
+﻿import { z } from "zod";
+
+export const createCategorySchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Category name must contain at least 2 characters.")
+    .max(100, "Category name cannot exceed 100 characters."),
+
+  description: z
+    .string()
+    .trim()
+    .max(1000, "Description cannot exceed 1000 characters.")
+    .optional(),
+
+  imageUrl: z
+    .string()
+    .trim()
+    .url("Please provide a valid image URL.")
+    .optional()
+    .or(z.literal(""))
+});
+
+export const updateCategorySchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Category name must contain at least 2 characters.")
+      .max(100, "Category name cannot exceed 100 characters.")
+      .optional(),
+
+    description: z
+      .string()
+      .trim()
+      .max(1000, "Description cannot exceed 1000 characters.")
+      .optional(),
+
+    imageUrl: z
+      .string()
+      .trim()
+      .url("Please provide a valid image URL.")
+      .optional()
+      .or(z.literal("")),
+
+    isActive: z.boolean().optional()
+  })
+  .refine(
+    (data) => Object.keys(data).length > 0,
+    "At least one field must be provided for update."
+  );
+
+export const categoryIdSchema = z.object({
+  id: z.string().uuid("Invalid category ID.")
+});
+
+export type CreateCategoryInput = z.infer<
+  typeof createCategorySchema
+>;
+
+export type UpdateCategoryInput = z.infer<
+  typeof updateCategorySchema
+>;

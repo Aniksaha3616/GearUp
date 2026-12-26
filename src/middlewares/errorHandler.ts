@@ -12,9 +12,13 @@ const errorHandler: ErrorRequestHandler = (
   };
 
   const statusCode =
-    typeof err.statusCode === "number"
+    typeof err.statusCode === "number" &&
+    err.statusCode >= 400 &&
+    err.statusCode <= 599
       ? err.statusCode
-      : typeof err.status === "number"
+      : typeof err.status === "number" &&
+          err.status >= 400 &&
+          err.status <= 599
         ? err.status
         : 500;
 
@@ -23,18 +27,10 @@ const errorHandler: ErrorRequestHandler = (
       ? "Internal server error"
       : err.message || "Request failed";
 
-  const errorDetails =
-    process.env.NODE_ENV === "development"
-      ? {
-          name: err.name || "Error",
-          stack: err.stack || null
-        }
-      : null;
-
   res.status(statusCode).json({
     success: false,
     message,
-    errorDetails
+    errorDetails: null
   });
 };
 
